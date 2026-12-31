@@ -31,7 +31,9 @@ fi
 IMAGE="$1"
 mkdir -p "$2"
 OUTPUT="$(cd "$2" && pwd)"
-SYFT_IMAGE="anchore/syft:v1.58.0@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03"
+ROOT_FOLDER="$(cd "$(dirname "${0}")/../.." && pwd)"
+# Pinned by digest in hack/ci/tools/Dockerfile, which Dependabot keeps current.
+SYFT_IMAGE="$(awk '$1 == "FROM" && $NF == "syft" {print $2}' "$ROOT_FOLDER/hack/ci/tools/Dockerfile")"
 
 docker run --rm \
   -v /var/run/docker.sock:/var/run/docker.sock \

@@ -80,6 +80,13 @@ updates:
     cooldown:
       default-days: 7
 
+  - package-ecosystem: "docker"
+    directory: "/hack/ci/tools"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
