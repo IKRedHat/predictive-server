@@ -50,10 +50,46 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: ./hack/ci/check-dco.sh "$BASE_SHA" "$HEAD_SHA"
 
+  title:
+    name: Title
+    if: ${{ github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check the type and length of the title
+        env:
+          # Never expand the title inside the script, it is untrusted input.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|refactor|test|chore|ci|style|build|perf|revert)(\([a-z0-9_.,/-]+\))?!?: [^A-Z[:space:]].*$'
+          if ! [[ $TITLE =~ $pattern ]]; then
+            echo "::error::The title must look like 'type(scope): description' with a lowercase description, for example 'fix(parallel): handle worker crash during reload'. See CONTRIBUTING.md."
+            exit 1
+          fi
+          if [ "${#TITLE}" -gt 75 ]; then
+            echo "::error::The title has ${#TITLE} characters. Keep it to 75 so it is not truncated in git log."
+            exit 1
+          fi
+
+  description:
+    name: Description
+    if: ${{ github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check that no template comments are left
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if [[ $BODY == *"<!--"* || $BODY == *"-->"* ]]; then
+            echo "::error::The description still has HTML comment lines from the template. Read them, then remove them."
+            exit 1
+          fi
+
   pr-hygiene:
     name: PR hygiene
     if: ${{ always() }}
-    needs: [dco]
+    needs: [dco, title, description]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
