@@ -25,6 +25,8 @@
 name: Performance
 
 on:
+  push:
+    branches: [test/perf]
   schedule:
     - cron: "41 2 * * *"
   pull_request:
@@ -42,7 +44,7 @@ permissions: {}
 jobs:
   rest:
     name: REST inference
-    if: ${{ github.repository == 'kserve/predictive-server' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'perf')) }}
+    if: ${{ github.repository == 'IKRedHat/predictive-server' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'perf')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
