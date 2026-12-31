@@ -329,10 +329,27 @@ jobs:
           pip install pyyaml==6.0.3
           python hack/ci/check-workflow-guard.py .github/workflows
 
+  dependency-review:
+    # Compares the dependencies of the pull request with its base. There is nothing to
+    # compare on a push, so the job is skipped there.
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # Pinned from actions/checkout v6.0.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      # Pinned from actions/dependency-review-action v5.0.1
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: never
+
   test-results:
     name: Test results
     if: ${{ always() }}
-    needs: [generate, lint, pre-commit, workflow-guard, packages, test-kserve-predictive-server, test-runtimes, test-all-runtimes]
+    needs: [generate, lint, pre-commit, workflow-guard, dependency-review, packages, test-kserve-predictive-server, test-runtimes, test-all-runtimes]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -345,10 +362,13 @@ jobs:
           import os
 
           results = json.loads(os.environ["JOB_RESULTS"])
+          # dependency-review only runs on pull requests.
+          may_skip = {"dependency-review"}
           failed = {
               name: job["result"]
               for name, job in results.items()
               if job["result"] != "success"
+              and not (name in may_skip and job["result"] == "skipped")
           }
           if failed:
               raise SystemExit(f"Required jobs did not succeed: {failed}")
