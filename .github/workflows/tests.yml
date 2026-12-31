@@ -286,6 +286,8 @@ jobs:
           version: ${{ env.POETRY_VERSION }}
           virtualenvs-create: false
           installer-parallel: false
+      - name: Check that the version is the same everywhere
+        run: python3 hack/release/verify-version.py
       - name: Build the core and runtime packages
         run: ./hack/build-wheels.sh ./dist
       - name: Install each runtime from the built wheels
