@@ -18,6 +18,7 @@ pull requests.
 | `workflow-guard` | Jobs that can publish carry a `github.repository` condition |
 | `dependency-review` | New dependencies with high severity advisories |
 | `packages` | The core and runtime packages build, and each runtime installs and imports in a clean environment, on x64 and arm64 |
+| `images` | The CPU images (x64 and arm64) and the CUDA image build, the CPU images pass the container smoke test, and every image is scanned (report only for now) and gets SBOMs. Nothing is pushed |
 | `test-*` | The test suites through tox, on Python 3.11 and 3.12 |
 
 ## Pull request hygiene
