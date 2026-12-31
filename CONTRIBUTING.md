@@ -87,6 +87,20 @@ fix(parallel): handle worker crash during model reload
 docs: update architecture diagram with gRPC flow
 ```
 
+### Commit Policy
+
+- Make one logical change per commit. Keep refactors, behavior changes and
+  mechanical reformatting in separate commits, so that any one of them can be
+  reverted on its own.
+- Every commit should pass the checks by itself, so that `main` can be bisected.
+- Sign off every commit (`git commit -s`) to certify the
+  [Developer Certificate of Origin](https://developercertificate.org/).
+- Install the pre-commit hooks once, and they run the same checks as CI:
+
+  ```bash
+  pre-commit install --install-hooks
+  ```
+
 ## Running Tests
 
 ```bash
