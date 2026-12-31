@@ -313,11 +313,11 @@ specified within your `model-settings.json` file.
 
 ```{warning}
 **PRODUCTION Mode Restriction:**
-The `environment_tarball` and `environment_path` parameters are **ONLY available 
-in DEVELOPMENT mode**. In PRODUCTION mode (when a trusted runtimes allowlist exists), 
-these parameters will be rejected with an error. 
+The `environment_tarball` and `environment_path` parameters are **ONLY available
+in DEVELOPMENT mode**. In PRODUCTION mode (when a trusted runtimes allowlist exists),
+these parameters will be rejected with an error.
 
-For production deployments, all dependencies must be pre-installed in the container 
+For production deployments, all dependencies must be pre-installed in the container
 image during the build process using a [Conda environment file or requirements.txt](#custom-environment).
 ```
 

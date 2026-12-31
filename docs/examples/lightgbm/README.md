@@ -26,7 +26,7 @@ In this example, we will cover how we can train and serialise a simple model, to
 
 ## Training
 
-To test the LightGBM Server, first we need to generate a simple LightGBM model using Python. 
+To test the LightGBM Server, first we need to generate a simple LightGBM model using Python.
 
 
 ```python
@@ -45,7 +45,7 @@ X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.1)
 dtrain = lgb.Dataset(X_train, label=y_train)
 
 params = {
-    'objective':'multiclass', 
+    'objective':'multiclass',
     'metric':'softmax',
     'num_class': 3
 }
@@ -59,7 +59,7 @@ Our model will be persisted as a file named `iris-lightgbm.bst`.
 ## Serving
 
 Now that we have trained and saved our model, the next step will be to serve it using `kserve-predictive-server`.
-For that, we will need to create 2 configuration files: 
+For that, we will need to create 2 configuration files:
 
 - `settings.json`: holds the configuration of our server (e.g. ports, log level, etc.).
 - `model-settings.json`: holds the configuration of our model (e.g. input type, runtime to use, etc.).

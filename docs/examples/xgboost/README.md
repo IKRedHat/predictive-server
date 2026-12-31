@@ -50,12 +50,12 @@ def _download_file(url: str) -> str:
     parsed = urlparse(url)
     file_name = os.path.basename(parsed.path)
     file_path = os.path.join(os.getcwd(), file_name)
-    
+
     res = requests.get(url)
-    
+
     with open(file_path, 'wb') as file:
         file.write(res.content)
-    
+
     return file_path
 
 train_dataset_path = _download_file(TRAIN_DATASET_URL)
@@ -94,7 +94,7 @@ bst.save_model(model_file_name)
 ## Serving
 
 Now that we have trained and saved our model, the next step will be to serve it using `kserve-predictive-server`.
-For that, we will need to create 2 configuration files: 
+For that, we will need to create 2 configuration files:
 
 - `settings.json`: holds the configuration of our server (e.g. ports, log level, etc.).
 - `model-settings.json`: holds the configuration of our model (e.g. input type, runtime to use, etc.).

@@ -95,7 +95,7 @@ class JsonHelloWorldModel(MLModel):
 
 ### Settings files
 
-The next step will be to create 2 configuration files: 
+The next step will be to create 2 configuration files:
 
 - `settings.json`: holds the configuration of our server (e.g. ports, log level, etc.).
 - `model-settings.json`: holds the configuration of our model (e.g. input type, runtime to use, etc.).
@@ -185,7 +185,7 @@ Utilizing string data with the gRPC interface can be a bit tricky. To ensure we 
 outputs we will be handled correctly.
 
 For simplicity in this case, we leverage the Python types that `kserve_predictive_server` provides out of the box. Alternatively,
-the gRPC stubs can be generated regenerated from the V2 specification directly for use by non-Python as well as 
+the gRPC stubs can be generated regenerated from the V2 specification directly for use by non-Python as well as
 Python clients.
 
 
