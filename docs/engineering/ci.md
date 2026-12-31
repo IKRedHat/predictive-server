@@ -73,3 +73,25 @@ make lint
 Releases are described in [releasing.md](releasing.md). The pull request checks include
 `e2e`, which deploys the image through KServe on a kind cluster, and the `packages` job
 also checks that the version is the same in every file.
+
+## Scheduled and on-request workflows
+
+None of these is a required check, and all of them are limited to the upstream repository.
+
+| Workflow | When | What it does |
+|----------|------|--------------|
+| `nightly-security.yml` | Every night | Scans the image from `main` and the published edge images with Trivy and Grype, checks wheel availability and advisories of the pinned packages. Reports only |
+| `perf.yml` | Every night, on request, and on pull requests labeled `perf` | Measures REST latency and throughput of the image with k6 and compares them with `hack/ci/perf/baseline.json`. Fails on errors, on a p95 above twice the baseline, or on a throughput below half of it |
+| `gpu.yml` | Every week | Runs the CUDA image on a self-hosted runner labeled `gpu`. Skips, and succeeds, until the variable `GPU_RUNNER` is `true` |
+| `scorecard.yml` | Every week | OpenSSF Scorecard result as an artifact and a table in the job summary |
+
+To set a new performance baseline, run `perf.yml` by hand with `update_baseline` checked,
+take the measured values from the job summary and commit them.
+
+## Compatibility with MLServer names
+
+`hack/ci/compat-image.sh` starts the image with the environment of the runtime templates
+that exist today (`MLSERVER_` variables) and with settings files that use `mlserver_*`
+import paths, and checks that a model loads and answers. A control case with the current
+names guards the test itself. The pull request job only reports the result, and the
+release workflow enforces it, so a release is blocked until the compatibility shim exists.

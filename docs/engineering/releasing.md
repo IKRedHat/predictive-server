@@ -59,6 +59,27 @@ test branch and the variables set in the fork. It builds, signs and verifies rea
 in the fork's own registry and creates a draft release there. Nothing reaches the
 project's registry or PyPI.
 
+A rehearsal is only worth something if it also fails when it should. Before the first
+release, run these on the fork and check that nothing was published each time:
+
+- a tag that does not match the version in the files,
+- a tag on a commit that is not on the branch the workflow checks,
+- the variables `RELEASE_SCAN_EXIT_CODE` and `RELEASE_COMPAT_MODE` unset, so that the
+  vulnerability gate and the compatibility gate are enforced,
+- a re-run of a finished release, which builds the image again and must be refused when it
+  tries to move the version tag.
+
+The two variables above exist only to rehearse with an image that still has findings. They
+must not be set in the upstream repository.
+
+## After publication
+
+The release workflow checks its own result. A clean runner on each architecture resolves
+the version tag and requires the digest that was verified, pulls the image by that tag and
+runs the smoke test, and verifies the signature and attestations again. After a PyPI
+upload, a clean environment installs all five packages at the new version and imports
+them.
+
 ## Roll back
 
 Never delete a published version. Digests and versions are referenced by deployments and
