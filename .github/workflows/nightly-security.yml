@@ -69,6 +69,53 @@ jobs:
           path: reports
           if-no-files-found: ignore
 
+  wheels:
+    name: wheel availability and advisories of the pinned packages
+    if: ${{ github.repository == 'kserve/predictive-server' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      POETRY_VERSION: 2.5.1
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.12"
+      - name: Install Poetry
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
+        with:
+          version: ${{ env.POETRY_VERSION }}
+          virtualenvs-create: false
+          installer-parallel: false
+      - name: Install the tools
+        run: |
+          poetry self add poetry-plugin-export==1.10.2
+          pip install pip-audit==2.9.0
+      - name: Check that every pin has binary wheels for x86_64, aarch64 and ppc64le
+        env:
+          RESOLVABILITY_EXIT_CODE: "0"
+        run: |
+          {
+            echo '### Wheel availability on PyPI'
+            echo '```'
+            python hack/ci/check-resolvability.py --report reports/wheels.json
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Audit the pinned packages
+        env:
+          AUDIT_EXIT_CODE: "0"
+        run: ./hack/ci/audit-lock.sh reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: nightly-reports-wheels
+          path: reports
+          if-no-files-found: ignore
+
   published-images:
     name: scan the published edge images
     if: ${{ github.repository == 'kserve/predictive-server' && vars.PUBLISH_EDGE == 'true' }}
