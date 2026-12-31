@@ -1,0 +1,126 @@
+# Copyright Seldon Technologies Ltd.
+# Copyright 2026 The KServe Authors.
+#
+# Modified from MLServer by The KServe Authors in 2026.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# New advisories appear without any change to the code, so this runs every night. It
+# scans the image built from main, and the published edge images when publishing is on,
+# with Trivy and Grype, and audits the pinned Python packages. It only reports. The
+# findings are in the job summary and in the uploaded reports.
+name: Nightly security scan
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  main-image:
+    name: scan the image built from main
+    if: ${{ github.repository == 'kserve/predictive-server' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build --tag kps:nightly .
+      - name: Scan with Trivy
+        env:
+          TRIVY_EXIT_CODE: "0"
+        run: |
+          {
+            echo '### Trivy'
+            echo '```'
+            ./hack/ci/scan-image.sh kps:nightly reports/main
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Scan with Grype
+        env:
+          GRYPE_FAIL_ON: none
+        run: |
+          {
+            echo '### Grype'
+            echo '```'
+            ./hack/ci/scan-image-grype.sh kps:nightly
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: nightly-reports-main
+          path: reports
+          if-no-files-found: ignore
+
+  published-images:
+    name: scan the published edge images
+    if: ${{ github.repository == 'kserve/predictive-server' && vars.PUBLISH_EDGE == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: [edge, edge-cuda12]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Pull the image
+        env:
+          TAG: ${{ matrix.tag }}
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:${TAG}" >> "$GITHUB_ENV"
+          docker pull "ghcr.io/${GITHUB_REPOSITORY,,}:${TAG}"
+      - name: Scan with Trivy
+        env:
+          TRIVY_EXIT_CODE: "0"
+          TAG: ${{ matrix.tag }}
+        run: |
+          {
+            echo "### Trivy, ${TAG}"
+            echo '```'
+            ./hack/ci/scan-image.sh "$IMAGE" "reports/${TAG}"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Scan with Grype
+        env:
+          GRYPE_FAIL_ON: none
+          TAG: ${{ matrix.tag }}
+        run: |
+          {
+            echo "### Grype, ${TAG}"
+            echo '```'
+            ./hack/ci/scan-image-grype.sh "$IMAGE"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: nightly-reports-${{ matrix.tag }}
+          path: reports
+          if-no-files-found: ignore
