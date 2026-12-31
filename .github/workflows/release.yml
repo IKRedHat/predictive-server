@@ -358,3 +358,87 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: dist
+
+  post-publish:
+    name: check the published images (${{ matrix.runner }})
+    needs: [verify, publish, draft-release]
+    if: ${{ github.repository == 'kserve/predictive-server' && vars.PUBLISH_RELEASE == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: The version tag has to point at the digest that was verified
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          EXPECTED: ${{ needs.publish.outputs.cpu-digest }}
+        run: |
+          image="${REGISTRY}/${GITHUB_REPOSITORY,,}"
+          actual="$(docker buildx imagetools inspect "${image}:${VERSION}" --format '{{json .Manifest.Digest}}' | tr -d '"')"
+          echo "tag ${VERSION} -> ${actual}"
+          test "$actual" = "$EXPECTED"
+      - name: Pull the image by its version tag, as a user would, and smoke test it
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: ./hack/ci/smoke-image.sh "${REGISTRY}/${GITHUB_REPOSITORY,,}:${VERSION}"
+      - name: Verify the signature and the attestations of the digest from a clean runner
+        env:
+          REFERENCE: ${{ env.REGISTRY }}/${{ github.repository }}@${{ needs.publish.outputs.cpu-digest }}
+          VERIFY_REPOSITORY: ${{ github.repository }}
+          VERIFY_WORKFLOW: release.yml
+          VERIFY_REF: ${{ github.ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: ./hack/release/verify-image.sh "${REFERENCE,,}"
+
+  post-pypi:
+    name: check the packages on PyPI
+    needs: [verify, pypi]
+    if: ${{ github.repository == 'kserve/predictive-server' && vars.PUBLISH_RELEASE == 'true' && vars.PUBLISH_PYPI == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: {}
+    steps:
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.12"
+      - name: Install every package from PyPI in a clean environment
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          python -m venv venv
+          packages=""
+          for name in "" -sklearn -xgboost -lightgbm -onnx; do
+            packages="${packages} kserve-predictive-server${name}==${VERSION}"
+          done
+          # The index can take a few minutes to show a new upload.
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            # shellcheck disable=SC2086 # the packages are meant to split
+            if venv/bin/pip install --no-cache-dir $packages; then
+              break
+            fi
+            if [ "$attempt" = 10 ]; then
+              exit 1
+            fi
+            sleep 60
+          done
+          venv/bin/python - <<PY
+          import importlib.metadata as metadata
+          import kserve_predictive_server_lightgbm, kserve_predictive_server_onnx
+          import kserve_predictive_server_sklearn, kserve_predictive_server_xgboost
+          for name in ["", "-sklearn", "-xgboost", "-lightgbm", "-onnx"]:
+              assert metadata.version("kserve-predictive-server" + name) == "${VERSION}", name
+          PY
