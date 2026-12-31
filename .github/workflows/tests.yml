@@ -260,10 +260,41 @@ jobs:
       - name: Test
         run: poetry run tox -e ${{ matrix.tox-env }}
 
+  packages:
+    name: packages (${{ matrix.os }}, ${{ matrix.python-version }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        python-version: ["3.11", "3.12"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      # Pinned from actions/checkout v6.0.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Set up Python ${{ matrix.python-version }}
+        # Pinned from actions/setup-python v6.2.0
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install Poetry
+        # Pinned from snok/install-poetry v1.4.2
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
+        with:
+          version: ${{ env.POETRY_VERSION }}
+          virtualenvs-create: false
+          installer-parallel: false
+      - name: Build the core and runtime packages
+        run: ./hack/build-wheels.sh ./dist
+      - name: Install each runtime from the built wheels
+        run: ./hack/ci/check-wheels.sh ./dist
+
   test-results:
     name: Test results
     if: ${{ always() }}
-    needs: [generate, lint, test-kserve-predictive-server, test-runtimes, test-all-runtimes]
+    needs: [generate, lint, packages, test-kserve-predictive-server, test-runtimes, test-all-runtimes]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
