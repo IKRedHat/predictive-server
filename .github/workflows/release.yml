@@ -1,0 +1,360 @@
+# Copyright Seldon Technologies Ltd.
+# Copyright 2026 The KServe Authors.
+#
+# Modified from MLServer by The KServe Authors in 2026.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Releases a version. It starts when a tag vX.Y.Z is pushed, and it never runs outside
+# the upstream repository.
+#
+# A tag that is pushed always gets checked: the tag has to match the version in every
+# file, point at a commit on main, and the contract and compatibility tests and the
+# package build have to pass. Nothing is published unless the repository variable
+# PUBLISH_RELEASE is 'true'. PyPI is a second switch, PUBLISH_PYPI.
+#
+# What is published is exactly one digest per image. The images are pushed by digest
+# without a tag, then scanned, smoke tested, signed, attested and verified, and only a
+# digest that passed everything gets its version tag. The GitHub release is created as a
+# draft, so a maintainer reads it before it goes public. PyPI is last, because an upload
+# to PyPI cannot be taken back.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  verify:
+    name: verify the tag
+    if: ${{ github.repository == 'kserve/predictive-server' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      POETRY_VERSION: 2.5.1
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The version has to match the tag
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 hack/release/verify-version.py --tag "$TAG"
+          version="${TAG#v}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          if [[ "$version" =~ (a|b|rc)[0-9]+$ ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: The commit has to be on main
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.12"
+      - name: Install Poetry
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
+        with:
+          version: ${{ env.POETRY_VERSION }}
+          virtualenvs-create: false
+          installer-parallel: false
+      - name: Install the dependencies
+        run: poetry install --with test
+      - name: The public surface and the compatibility promise have to hold
+        run: pytest tests/contract
+      - name: Build and check the packages
+        run: |
+          ./hack/build-wheels.sh ./dist
+          # Its own environment, because the locked packaging of the project is too old
+          # to read the metadata of the wheels.
+          python -m venv "$RUNNER_TEMP/twine"
+          "$RUNNER_TEMP/twine/bin/pip" install twine==6.2.0
+          "$RUNNER_TEMP/twine/bin/twine" check --strict dist/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/*
+          if-no-files-found: error
+
+  build:
+    name: build (${{ matrix.variant }}, ${{ matrix.arch }})
+    needs: verify
+    if: ${{ github.repository == 'kserve/predictive-server' && vars.PUBLISH_RELEASE == 'true' }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - variant: cpu
+            arch: amd64
+            runner: ubuntu-24.04
+            dockerfile: Dockerfile
+          - variant: cpu
+            arch: arm64
+            runner: ubuntu-24.04-arm
+            dockerfile: Dockerfile
+          - variant: cuda
+            arch: amd64
+            runner: ubuntu-24.04
+            dockerfile: Dockerfile.cuda
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    environment: release
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Free disk space
+        if: ${{ matrix.variant == 'cuda' }}
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push the image by digest, without a tag
+        env:
+          DOCKERFILE: ${{ matrix.dockerfile }}
+          REVISION: ${{ github.sha }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          VARIANT: ${{ matrix.variant }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          image="${REGISTRY}/${GITHUB_REPOSITORY,,}"
+          docker buildx build \
+            --file "$DOCKERFILE" \
+            --platform "linux/${ARCH}" \
+            --build-arg "VERSION=${VERSION}" \
+            --build-arg "REVISION=${REVISION}" \
+            --build-arg "CREATED=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --provenance=false \
+            --sbom=false \
+            --output "type=image,name=${image},push-by-digest=true,name-canonical=true,push=true" \
+            --metadata-file metadata.json \
+            .
+          mkdir -p digests
+          python3 -c "import json; print(json.load(open('metadata.json'))['containerimage.digest'])" > "digests/${VARIANT}-${ARCH}"
+          cat "digests/${VARIANT}-${ARCH}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ matrix.variant }}-${{ matrix.arch }}
+          path: digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: publish (${{ matrix.variant }})
+    needs: [verify, build]
+    if: ${{ github.repository == 'kserve/predictive-server' && vars.PUBLISH_RELEASE == 'true' }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - variant: cpu
+            suffix: ""
+            smoke: true
+          - variant: cuda
+            suffix: "-cuda12"
+            smoke: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: release
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    outputs:
+      cpu-digest: ${{ steps.index.outputs.cpu-digest }}
+      cuda-digest: ${{ steps.index.outputs.cuda-digest }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-${{ matrix.variant }}-*
+          path: digests
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Merge the architectures into one index, still without a version tag
+        id: index
+        env:
+          VARIANT: ${{ matrix.variant }}
+          SHA: ${{ github.sha }}
+        run: |
+          image="${REGISTRY}/${GITHUB_REPOSITORY,,}"
+          sources=""
+          for file in digests/*; do
+            sources="${sources} ${image}@$(cat "$file")"
+          done
+          # shellcheck disable=SC2086 # the sources are meant to split
+          docker buildx imagetools create --tag "${image}:candidate-${SHA::12}-${VARIANT}" $sources
+          digest="$(docker buildx imagetools inspect "${image}:candidate-${SHA::12}-${VARIANT}" --format '{{json .Manifest.Digest}}' | tr -d '"')"
+          {
+            echo "image=${image}"
+            echo "digest=${digest}"
+            echo "${VARIANT}-digest=${digest}"
+          } >> "$GITHUB_OUTPUT"
+          echo "Index digest: ${digest}"
+      - name: Scan the candidate and fail on a fixable critical vulnerability
+        env:
+          REFERENCE: ${{ steps.index.outputs.image }}@${{ steps.index.outputs.digest }}
+          TRIVY_EXIT_CODE: ${{ vars.RELEASE_SCAN_EXIT_CODE || '1' }}
+        run: |
+          docker pull "$REFERENCE"
+          ./hack/ci/scan-image.sh "$REFERENCE" reports
+      - name: Smoke test the candidate digest
+        if: ${{ matrix.smoke }}
+        env:
+          REFERENCE: ${{ steps.index.outputs.image }}@${{ steps.index.outputs.digest }}
+        run: ./hack/ci/smoke-image.sh "$REFERENCE"
+      - name: Compatibility gate with deployments written for MLServer
+        if: ${{ matrix.smoke }}
+        env:
+          REFERENCE: ${{ steps.index.outputs.image }}@${{ steps.index.outputs.digest }}
+          COMPAT_MODE: ${{ vars.RELEASE_COMPAT_MODE || 'enforce' }}
+        run: ./hack/ci/compat-image.sh "$REFERENCE"
+      - name: Sign the index digest
+        env:
+          REFERENCE: ${{ steps.index.outputs.image }}@${{ steps.index.outputs.digest }}
+        run: cosign sign --yes "$REFERENCE"
+      - name: Attest the build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.index.outputs.image }}
+          subject-digest: ${{ steps.index.outputs.digest }}
+          push-to-registry: true
+      - name: Write the SBOM of the candidate
+        env:
+          REFERENCE: ${{ steps.index.outputs.image }}@${{ steps.index.outputs.digest }}
+        run: ./hack/ci/generate-sbom.sh "$REFERENCE" sbom
+      - name: Attest the SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.index.outputs.image }}
+          subject-digest: ${{ steps.index.outputs.digest }}
+          sbom-path: sbom/sbom.spdx.json
+          push-to-registry: true
+      - name: Verify the signature and the attestations, and that the verifier refuses bad input
+        env:
+          REFERENCE: ${{ steps.index.outputs.image }}@${{ steps.index.outputs.digest }}
+          VERIFY_REPOSITORY: ${{ github.repository }}
+          VERIFY_WORKFLOW: release.yml
+          VERIFY_REF: ${{ github.ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for file in digests/*; do
+            unsigned="${REFERENCE%@*}@$(head -1 "$file")"
+            break
+          done
+          ./hack/release/test-verifier.sh "$REFERENCE" "$unsigned"
+      - name: Give the verified digest its version tag
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          SUFFIX: ${{ matrix.suffix }}
+          IMAGE: ${{ steps.index.outputs.image }}
+          DIGEST: ${{ steps.index.outputs.digest }}
+        run: docker buildx imagetools create --tag "${IMAGE}:${VERSION}${SUFFIX}" "${IMAGE}@${DIGEST}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ matrix.variant }}
+          path: sbom/sbom.spdx.json
+          if-no-files-found: error
+
+  draft-release:
+    name: draft the GitHub release
+    needs: [verify, publish]
+    if: ${{ github.repository == 'kserve/predictive-server' && vars.PUBLISH_RELEASE == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: assets
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+          CPU_DIGEST: ${{ needs.publish.outputs.cpu-digest }}
+          CUDA_DIGEST: ${{ needs.publish.outputs.cuda-digest }}
+        run: |
+          image="${REGISTRY}/${GITHUB_REPOSITORY,,}"
+          ./hack/release/write-notes.sh "$VERSION" "$image" "$CPU_DIGEST" "$CUDA_DIGEST" -cuda12 > notes.md
+          mkdir files
+          cp assets/dist/* files/
+          cp assets/sbom-cpu/sbom.spdx.json "files/sbom-cpu-${VERSION}.spdx.json"
+          cp assets/sbom-cuda/sbom.spdx.json "files/sbom-cuda-${VERSION}.spdx.json"
+          (cd files && sha256sum ./* > SHA256SUMS)
+          flags=(--draft --verify-tag --title "$TAG" --notes-file notes.md --generate-notes)
+          if [ "$PRERELEASE" = "true" ]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$TAG" "${flags[@]}" files/*
+
+  pypi:
+    name: publish to PyPI
+    needs: [verify, draft-release]
+    if: ${{ github.repository == 'kserve/predictive-server' && vars.PUBLISH_RELEASE == 'true' && vars.PUBLISH_PYPI == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist
