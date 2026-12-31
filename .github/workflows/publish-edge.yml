@@ -29,7 +29,7 @@ name: Publish edge images
 on:
   push:
     branches:
-      - main
+      - test/publish-edge
   workflow_dispatch:
 
 permissions: {}
@@ -44,7 +44,7 @@ env:
 jobs:
   build:
     name: build (${{ matrix.variant }}, ${{ matrix.arch }})
-    if: ${{ github.repository == 'kserve/predictive-server' && vars.PUBLISH_EDGE == 'true' }}
+    if: ${{ github.repository == 'IKRedHat/predictive-server' && vars.PUBLISH_EDGE == 'true' }}
     strategy:
       fail-fast: true
       matrix:
@@ -113,7 +113,7 @@ jobs:
   publish:
     name: publish (${{ matrix.variant }})
     needs: build
-    if: ${{ github.repository == 'kserve/predictive-server' && vars.PUBLISH_EDGE == 'true' }}
+    if: ${{ github.repository == 'IKRedHat/predictive-server' && vars.PUBLISH_EDGE == 'true' }}
     strategy:
       fail-fast: false
       matrix:
