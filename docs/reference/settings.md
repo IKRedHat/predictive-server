@@ -22,7 +22,7 @@ limitations under the License.
 KServe Predictive Server can be configured through a `settings.json` file on the root folder
 from where KServe Predictive Server is started.
 Note that these are server-wide settings (e.g. gRPC or HTTP port) which are
-separate from the [invidual model settings](./model-settings).
+separate from the [individual model settings](./model-settings).
 Alternatively, this configuration can also be passed through **environment
 variables** prefixed with `KSERVE_PREDICTIVE_SERVER_` (e.g. `KSERVE_PREDICTIVE_SERVER_GRPC_PORT`).
 By default, debug logging is disabled (`"debug": false`) and can be enabled with

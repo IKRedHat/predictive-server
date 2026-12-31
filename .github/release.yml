@@ -1,4 +1,26 @@
+# Groups the generated release notes by the labels that the chatops commands apply.
 changelog:
   exclude:
     authors:
       - dependabot
+      - dependabot[bot]
+  categories:
+    - title: Security
+      labels:
+        - area/security
+    - title: New features
+      labels:
+        - kind/feature
+    - title: Bug fixes
+      labels:
+        - kind/bug
+    - title: Packaging, CI and releases
+      labels:
+        - area/packaging
+        - area/ci
+    - title: Documentation
+      labels:
+        - area/docs
+    - title: Other changes
+      labels:
+        - "*"

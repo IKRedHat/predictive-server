@@ -75,7 +75,7 @@ class RequestCodec:
     """
     The ``RequestCodec`` interface lets you define request-level conversions
     between high-level Python types and the Open Inference Protocol.
-    This can be useful where the encoding of your payload encompases multiple
+    This can be useful where the encoding of your payload encompasses multiple
     input heads (e.g. dataframes, where each column can be thought as a
     separate input head).
 
@@ -199,7 +199,7 @@ def _find_codec_by_type_hint(
 class _CodecRegistry:
     """
     CodecRegistry is a "fancy" dictionary to register and find codecs.
-    This class has a singleton instance exposed at the module leve, which
+    This class has a singleton instance exposed at the module level, which
     should be used preferably.
     """
 

@@ -87,7 +87,7 @@ def custom_image(
 
     yield image_name
 
-    # in CI sometimes this fails, TODO: indentify why
+    # in CI sometimes this fails, TODO: identify why
     try:
         docker_client.images.remove(image=image_name, force=True)
     except Exception:

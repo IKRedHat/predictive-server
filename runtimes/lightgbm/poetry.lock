@@ -1518,4 +1518,4 @@ test = ["big-O", "importlib-resources ; python_version < \"3.9\"", "jaraco.funct
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.13"
-content-hash = "281dea5e6e6ab639dd996f66eafbe2ebb5e0aef1341ac5fba339bf4d007e0761"
+content-hash = "36be26867c73894bc0510631cf066a6c3893ad48f47f77c14883709aae2cc49f"

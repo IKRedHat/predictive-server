@@ -1,0 +1,130 @@
+# Copyright Seldon Technologies Ltd.
+# Copyright 2026 The KServe Authors.
+#
+# Modified from MLServer by The KServe Authors in 2026.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+name: Pull request hygiene
+
+on:
+  pull_request:
+    branches:
+      - main
+      - release-*
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  dco:
+    name: DCO
+    # Dependabot commits cannot carry a human sign-off.
+    if: ${{ github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # Pinned from actions/checkout v6.0.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check that every commit is signed off by its author
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: ./hack/ci/check-dco.sh "$BASE_SHA" "$HEAD_SHA"
+
+  title:
+    name: Title
+    if: ${{ github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check the type and length of the title
+        env:
+          # Never expand the title inside the script, it is untrusted input.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|docs|refactor|test|chore|ci|style|build|perf|revert)(\([a-z0-9_.,/-]+\))?!?: [^A-Z[:space:]].*$'
+          if ! [[ $TITLE =~ $pattern ]]; then
+            echo "::error::The title must look like 'type(scope): description' with a lowercase description, for example 'fix(parallel): handle worker crash during reload'. See CONTRIBUTING.md."
+            exit 1
+          fi
+          if [ "${#TITLE}" -gt 75 ]; then
+            echo "::error::The title has ${#TITLE} characters. Keep it to 75 so it is not truncated in git log."
+            exit 1
+          fi
+
+  description:
+    name: Description
+    if: ${{ github.actor != 'dependabot[bot]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check that no template comments are left
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if [[ $BODY == *"<!--"* || $BODY == *"-->"* ]]; then
+            echo "::error::The description still has HTML comment lines from the template. Read them, then remove them."
+            exit 1
+          fi
+
+  owners:
+    name: OWNERS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Pinned from actions/checkout v6.0.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      # Pinned from actions/setup-python v6.2.0
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.12"
+      - name: Validate the OWNERS files
+        run: |
+          pip install pyyaml==6.0.3
+          python hack/ci/check-owners.py
+
+  pr-hygiene:
+    name: PR hygiene
+    if: ${{ always() }}
+    needs: [dco, title, description, owners]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every hygiene job to succeed or be skipped
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+
+          results = json.loads(os.environ["JOB_RESULTS"])
+          failed = {
+              name: job["result"]
+              for name, job in results.items()
+              if job["result"] not in ("success", "skipped")
+          }
+          if failed:
+              raise SystemExit(f"Hygiene jobs did not succeed: {failed}")
+          PY

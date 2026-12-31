@@ -1,0 +1,103 @@
+# Copyright Seldon Technologies Ltd.
+# Copyright 2026 The KServe Authors.
+#
+# Modified from MLServer by The KServe Authors in 2026.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Builds the container images, runs the smoke test, scans them and writes their SBOMs.
+# Nothing is pushed. It is called by tests.yml on every pull request and can also be
+# started by hand.
+name: Images
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build:
+    name: image (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: cpu-amd64
+            runner: ubuntu-24.04
+            dockerfile: Dockerfile
+            smoke: true
+          - name: cpu-arm64
+            runner: ubuntu-24.04-arm
+            dockerfile: Dockerfile
+            smoke: true
+          - name: cuda-amd64
+            runner: ubuntu-24.04
+            dockerfile: Dockerfile.cuda
+            smoke: false
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Free disk space
+        if: ${{ matrix.dockerfile == 'Dockerfile.cuda' }}
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost
+          df -h /
+      - name: Build the image
+        env:
+          DOCKERFILE: ${{ matrix.dockerfile }}
+          IMAGE: kps:ci-${{ matrix.name }}
+          REVISION: ${{ github.sha }}
+        run: |
+          version="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' kserve_predictive_server/version.py)"
+          docker build \
+            --file "$DOCKERFILE" \
+            --build-arg "VERSION=${version}" \
+            --build-arg "REVISION=${REVISION}" \
+            --build-arg "CREATED=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --tag "$IMAGE" .
+          docker image ls "$IMAGE"
+      - name: Smoke test every runtime
+        if: ${{ matrix.smoke }}
+        run: ./hack/ci/smoke-image.sh "kps:ci-${{ matrix.name }}"
+      - name: Compatibility with the names of deployments written for MLServer
+        if: ${{ matrix.smoke && matrix.name == 'cpu-amd64' }}
+        # Report only until the compatibility shim exists. The release workflow enforces it.
+        env:
+          COMPAT_MODE: report
+        run: ./hack/ci/compat-image.sh "kps:ci-${{ matrix.name }}"
+      - name: Check that the CUDA image imports its runtime
+        if: ${{ !matrix.smoke }}
+        run: |
+          docker run --rm --entrypoint python3 "kps:ci-${{ matrix.name }}" \
+            -c "import kserve_predictive_server_onnx; print('imported')"
+      - name: Scan the image
+        # Report only until the dependency refresh clears the current findings. Set
+        # TRIVY_EXIT_CODE to 1 (or remove the line) to make Critical and High findings fail.
+        env:
+          TRIVY_EXIT_CODE: "0"
+        run: ./hack/ci/scan-image.sh "kps:ci-${{ matrix.name }}" "reports/${{ matrix.name }}"
+      - name: Write the SBOMs
+        run: ./hack/ci/generate-sbom.sh "kps:ci-${{ matrix.name }}" "reports/${{ matrix.name }}"
+      - name: Upload the reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-reports-${{ matrix.name }}
+          path: reports/${{ matrix.name }}
+          if-no-files-found: ignore

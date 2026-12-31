@@ -27,6 +27,13 @@ on:
       - main
       - release-*
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   POETRY_VERSION: 2.5.1
 
@@ -38,17 +45,20 @@ jobs:
         python-version: ["3.11", "3.12"]
         target: ["dataplane", "model-repository"]
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       # Pinned from actions/checkout v6.0.2
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
       - name: Set up Python ${{ matrix.python-version }}
         # Pinned from actions/setup-python v6.2.0
-        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install Poetry
         # Pinned from snok/install-poetry v1.4.2
-        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
         with:
           version: ${{ env.POETRY_VERSION }}
           virtualenvs-create: false
@@ -66,24 +76,28 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12"]
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       # Pinned from actions/checkout v6.0.2
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
       - name: Set up Python ${{ matrix.python-version }}
         # Pinned from actions/setup-python v6.2.0
-        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install Poetry
         # Pinned from snok/install-poetry v1.4.2
-        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
         with:
           version: ${{ env.POETRY_VERSION }}
           virtualenvs-create: false
           # Parallel downgrades can remove metadata while another pip process scans it.
           installer-parallel: false
+      # mypy needs the runtimes and test dependencies installed to resolve their imports.
       - name: Install dependencies
-        run: poetry sync --only dev
+        run: make install-dev
       - name: Lint
         run: make lint
 
@@ -100,9 +114,12 @@ jobs:
         is-pr:
           - ${{ github.event_name == 'pull_request' }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       # Pinned from actions/checkout v6.0.2
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
       # TODO: Remove this local build once the versioned slim image is published.
       - name: Build slim base image for CLI tests
         run: |
@@ -112,19 +129,19 @@ jobs:
             --tag "kserve/predictive-server:$(make -s version)-slim"
       - name: Set up Python ${{ matrix.python-version }}
         # Pinned from actions/setup-python v6.2.0
-        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: ${{ matrix.python-version }}
       - name: Setup Miniconda
         if: contains(matrix.tox-env, 'conda')
         # Pinned from conda-incubator/setup-miniconda v3.3.0
-        uses: conda-incubator/setup-miniconda@fc2d68f6413eb2d87b895e92f8584b5b94a10167
+        uses: conda-incubator/setup-miniconda@fc2d68f6413eb2d87b895e92f8584b5b94a10167 # v3.3.0
         with:
           auto-update-conda: true
           auto-activate-base: false
       - name: Install Poetry
         # Pinned from snok/install-poetry v1.4.2
-        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
         with:
           version: ${{ env.POETRY_VERSION }}
           virtualenvs-create: false
@@ -150,17 +167,20 @@ jobs:
         is-pr:
           - ${{ github.event_name == 'pull_request' }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       # Pinned from actions/checkout v6.0.2
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
       - name: Set up Python ${{ matrix.python-version }}
         # Pinned from actions/setup-python v6.2.0
-        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install Poetry
         # Pinned from snok/install-poetry v1.4.2
-        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
         with:
           version: ${{ env.POETRY_VERSION }}
           virtualenvs-create: false
@@ -190,11 +210,12 @@ jobs:
           - is-pr: true
             tox-env: all-runtimes-conda
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
     steps:
       - name: Maximize build space
         if: runner.os == 'Linux'
         # Pinned from easimon/maximize-build-space v10
-        uses: easimon/maximize-build-space@fc881a613ad2a34aca9c9624518214ebc21dfc0c
+        uses: easimon/maximize-build-space@fc881a613ad2a34aca9c9624518214ebc21dfc0c # v10
         with:
           remove-dotnet: 'true'
           remove-haskell: 'true'
@@ -204,7 +225,9 @@ jobs:
           overprovision-lvm: 'true'
           swap-size-mb: 1024
       # Pinned from actions/checkout v6.0.2
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
       # TODO: Remove this local build once the versioned slim image is published.
       - name: Build slim base image for CLI tests
         run: |
@@ -214,19 +237,19 @@ jobs:
             --tag "kserve/predictive-server:$(make -s version)-slim"
       - name: Set up Python ${{ matrix.python-version }}
         # Pinned from actions/setup-python v6.2.0
-        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: ${{ matrix.python-version }}
       - name: Setup Miniconda
         if: contains(matrix.tox-env, 'conda')
         # Pinned from conda-incubator/setup-miniconda v3.3.0
-        uses: conda-incubator/setup-miniconda@fc2d68f6413eb2d87b895e92f8584b5b94a10167
+        uses: conda-incubator/setup-miniconda@fc2d68f6413eb2d87b895e92f8584b5b94a10167 # v3.3.0
         with:
           auto-update-conda: true
           auto-activate-base: false
       - name: Install Poetry
         # Pinned from snok/install-poetry v1.4.2
-        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
         with:
           version: ${{ env.POETRY_VERSION }}
           virtualenvs-create: false
@@ -237,11 +260,146 @@ jobs:
       - name: Test
         run: poetry run tox -e ${{ matrix.tox-env }}
 
-  test-results:
-    name: Test results
-    if: ${{ always() }}
-    needs: [generate, lint, test-kserve-predictive-server, test-runtimes, test-all-runtimes]
+  packages:
+    name: packages (${{ matrix.os }}, ${{ matrix.python-version }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        python-version: ["3.11", "3.12"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      # Pinned from actions/checkout v6.0.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Set up Python ${{ matrix.python-version }}
+        # Pinned from actions/setup-python v6.2.0
+        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install Poetry
+        # Pinned from snok/install-poetry v1.4.2
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
+        with:
+          version: ${{ env.POETRY_VERSION }}
+          virtualenvs-create: false
+          installer-parallel: false
+      - name: Check that the version is the same everywhere
+        run: python3 hack/release/verify-version.py
+      - name: Build the core and runtime packages
+        run: ./hack/build-wheels.sh ./dist
+      - name: Install each runtime from the built wheels
+        run: ./hack/ci/check-wheels.sh ./dist
+
+  pre-commit:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # Pinned from actions/checkout v6.0.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      # Pinned from actions/setup-python v6.2.0
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.12"
+      - name: Install pre-commit
+        run: pip install pre-commit==4.7.0
+      - name: Run the pre-commit hooks on all files
+        # gitleaks inspects staged changes, so it is not meaningful here. A secret scan
+        # of the full history belongs in its own job.
+        env:
+          SKIP: gitleaks
+        run: pre-commit run --all-files --show-diff-on-failure
+
+  workflow-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Pinned from actions/checkout v6.0.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      # Pinned from actions/setup-python v6.2.0
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.12"
+      - name: Require a repository guard on publishing jobs
+        run: |
+          pip install pyyaml==6.0.3
+          python hack/ci/check-workflow-guard.py .github/workflows
+
+  dependency-review:
+    # Compares the dependencies of the pull request with its base. There is nothing to
+    # compare on a push, so the job is skipped there.
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # Pinned from actions/checkout v6.0.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      # Pinned from actions/dependency-review-action v5.0.1
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: never
+
+  locks:
+    name: locks and advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.12"
+      - name: Install Poetry
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
+        with:
+          version: ${{ env.POETRY_VERSION }}
+          virtualenvs-create: false
+          installer-parallel: false
+      - name: Install the audit tools
+        run: |
+          poetry self add poetry-plugin-export==1.10.2
+          pip install pip-audit==2.9.0
+      - name: Check the lock files and audit the pinned packages
+        # Advisories only report for now. The refresh of the pinned dependencies clears
+        # the current findings, and then AUDIT_EXIT_CODE can be removed to make them fail.
+        env:
+          AUDIT_EXIT_CODE: "0"
+        run: ./hack/ci/audit-lock.sh reports
+      - name: Check that every pinned package has binary wheels for x86_64 and aarch64
+        run: python3 hack/ci/check-resolvability.py --report reports/wheels.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: lock-audit
+          path: reports
+          if-no-files-found: ignore
+
+  images:
+    uses: ./.github/workflows/images.yml
+    permissions:
+      contents: read
+
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+    permissions:
+      contents: read
+
+  test-results:
+    name: Required checks
+    if: ${{ always() }}
+    needs: [generate, lint, pre-commit, workflow-guard, dependency-review, packages, locks, images, e2e, test-kserve-predictive-server, test-runtimes, test-all-runtimes]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - name: Require every test matrix to succeed
         env:
@@ -252,10 +410,13 @@ jobs:
           import os
 
           results = json.loads(os.environ["JOB_RESULTS"])
+          # dependency-review only runs on pull requests.
+          may_skip = {"dependency-review"}
           failed = {
               name: job["result"]
               for name, job in results.items()
               if job["result"] != "success"
+              and not (name in may_skip and job["result"] == "skipped")
           }
           if failed:
               raise SystemExit(f"Required jobs did not succeed: {failed}")

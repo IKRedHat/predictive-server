@@ -29,7 +29,7 @@ packages = [{include = "kserve_predictive_server_lightgbm"}]
 
 [tool.poetry.dependencies]
 python = ">=3.11,<3.13"
-kserve-predictive-server = "*"
+kserve-predictive-server = ">=0.1.0,<0.2"
 lightgbm = "*"
 pandas = "*"
 

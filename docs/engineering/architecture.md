@@ -340,13 +340,13 @@ sequenceDiagram
     MMR->>SMR: load(model_settings)
     SMR->>SMR: model_initialiser(settings)
     SMR->>SMR: _register(model) — add to versions dict
-    
+
     loop on_model_load hooks (sequential)
         SMR->>IPR: load_model(model) → ParallelModel
         SMR->>Server: add_custom_handlers(model)
         SMR->>Batch: load_batching(model) → wraps predict
     end
-    
+
     SMR->>SMR: _register(model) — save hook-modified version
     SMR->>Model: load()
     Model-->>SMR: ready = True
@@ -356,12 +356,12 @@ sequenceDiagram
     Server->>MMR: load(model_settings)
     MMR->>SMR: load(model_settings)
     SMR->>SMR: Find previous model for same version
-    
+
     loop on_model_reload hooks (sequential)
         SMR->>IPR: reload_model(old, new)
         SMR->>Server: reload_custom_handlers(old, new)
     end
-    
+
     SMR->>Model: new_model.load()
     Model-->>SMR: ready = True
     SMR->>SMR: _register(new_model)
@@ -370,12 +370,12 @@ sequenceDiagram
     Note over Server,Model: Model Unload
     Server->>MMR: unload(name)
     MMR->>SMR: unload()
-    
+
     par on_model_unload hooks (parallel)
         SMR->>IPR: unload_model(model)
         SMR->>Server: remove_custom_handlers(model)
     end
-    
+
     SMR->>Model: unload()
     Model-->>SMR: unloaded = True
     SMR->>SMR: Clear versions dict + default

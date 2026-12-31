@@ -1,0 +1,4 @@
+# Labels of the self-hosted runners that the workflows use.
+self-hosted-runner:
+  labels:
+    - gpu

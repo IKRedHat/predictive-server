@@ -281,7 +281,7 @@ async def test_server_marks_startup_complete_after_successful_load(
     """
     Test that server.start() has completed startup loading
     after successful load at startup. This ensures the health check stops
-    reporting not ready because of the inital startup loading sequence
+    reporting not ready because of the initial startup loading sequence
     once it completes.
     """
     from kserve_predictive_server import KServePredictiveServer

@@ -175,16 +175,16 @@ from kserve_predictive_server.codecs import InputCodec, register_input_codec
 @register_input_codec
 class MyCodec(InputCodec):
     ContentType = "my-type"
-    
+
     @classmethod
     def can_encode(cls, payload) -> bool:
         return isinstance(payload, MyType)
-    
+
     @classmethod
     def encode_output(cls, name, payload, **kwargs):
         # Convert MyType → ResponseOutput
         ...
-    
+
     @classmethod
     def decode_input(cls, request_input, **kwargs):
         # Convert RequestInput → MyType

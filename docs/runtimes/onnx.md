@@ -17,4 +17,3 @@ limitations under the License.
 ```{include} ../../runtimes/onnx/README.md
 :relative-docs: ../../docs/
 ```
-

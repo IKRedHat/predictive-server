@@ -1,0 +1,56 @@
+# Serves the example models as tar archives over plain HTTP, so the storage initializer
+# of KServe can fetch them without an object store.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: model-server-conf
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      root /usr/share/nginx/html;
+      default_type application/gzip;
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: model-server
+  template:
+    metadata:
+      labels:
+        app: model-server
+    spec:
+      containers:
+        - name: nginx
+          image: nginxinc/nginx-unprivileged:1.27-alpine
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: models
+              mountPath: /usr/share/nginx/html
+            - name: conf
+              mountPath: /etc/nginx/conf.d
+      volumes:
+        - name: models
+          configMap:
+            name: example-models
+        - name: conf
+          configMap:
+            name: model-server-conf
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: model-server
+spec:
+  selector:
+    app: model-server
+  ports:
+    - port: 80
+      targetPort: 8080

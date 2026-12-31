@@ -58,7 +58,7 @@ def _decode_datetime(elem: ListElement) -> datetime:
 @register_input_codec
 class DatetimeCodec(InputCodec):
     """
-    Codec that convers to / from a datetime input.
+    Codec that converts to / from a datetime input.
     """
 
     ContentType = "datetime"

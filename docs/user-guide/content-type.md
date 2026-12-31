@@ -59,7 +59,7 @@ inference runtime's docs](../runtimes/index).
 
 To let KServe Predictive Server know that a particular payload must be decoded / encoded as a
 different Python data type (e.g. NumPy Array, Pandas DataFrame, etc.), you can
-specifity it through the `content_type` field of the `parameters` section of
+specificity it through the `content_type` field of the `parameters` section of
 your request.
 
 As an example, we can consider the following dataframe, containing two columns:
@@ -453,7 +453,7 @@ That is,
 
 - Each entry of the `inputs` list (or `outputs`, in the case of
   responses), will represent a column of the DataFrame.
-- Each of these entires, will contain all the row elements for that particular
+- Each of these entries, will contain all the row elements for that particular
   column.
 - The `shape` field of each `input` (or `output`) entry will contain (at least)
   the amount of rows included in the dataframe.
@@ -602,7 +602,7 @@ set of strings.
 ### Base64
 
 The `base64` content type will decode a binary V2 payload into a Base64-encoded
-string (and viceversa), taking into account the following:
+string (and vice-versa), taking into account the following:
 
 - The expected `datatype` is `BYTES`.
 - The `data` field should contain the base64-encoded binary strings.
