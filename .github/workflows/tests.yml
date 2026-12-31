@@ -346,6 +346,40 @@ jobs:
           fail-on-severity: high
           comment-summary-in-pr: never
 
+  locks:
+    name: locks and advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.12"
+      - name: Install Poetry
+        uses: snok/install-poetry@a783c322200f0519c7926aa6faa857c4e23e9263 # v1.4.2
+        with:
+          version: ${{ env.POETRY_VERSION }}
+          virtualenvs-create: false
+          installer-parallel: false
+      - name: Install the audit tools
+        run: |
+          poetry self add poetry-plugin-export==1.10.2
+          pip install pip-audit==2.9.0
+      - name: Check the lock files and audit the pinned packages
+        # Advisories only report for now. The refresh of the pinned dependencies clears
+        # the current findings, and then AUDIT_EXIT_CODE can be removed to make them fail.
+        env:
+          AUDIT_EXIT_CODE: "0"
+        run: ./hack/ci/audit-lock.sh reports
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: lock-audit
+          path: reports
+          if-no-files-found: ignore
+
   images:
     uses: ./.github/workflows/images.yml
     permissions:
@@ -354,7 +388,7 @@ jobs:
   test-results:
     name: Required checks
     if: ${{ always() }}
-    needs: [generate, lint, pre-commit, workflow-guard, dependency-review, packages, images, test-kserve-predictive-server, test-runtimes, test-all-runtimes]
+    needs: [generate, lint, pre-commit, workflow-guard, dependency-review, packages, locks, images, test-kserve-predictive-server, test-runtimes, test-all-runtimes]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
