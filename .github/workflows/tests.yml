@@ -375,6 +375,8 @@ jobs:
         env:
           AUDIT_EXIT_CODE: "0"
         run: ./hack/ci/audit-lock.sh reports
+      - name: Check that every pinned package has binary wheels for x86_64 and aarch64
+        run: python3 hack/ci/check-resolvability.py --report reports/wheels.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
