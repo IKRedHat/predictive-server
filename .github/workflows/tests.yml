@@ -95,8 +95,9 @@ jobs:
           virtualenvs-create: false
           # Parallel downgrades can remove metadata while another pip process scans it.
           installer-parallel: false
+      # mypy needs the runtimes and test dependencies installed to resolve their imports.
       - name: Install dependencies
-        run: poetry sync --only dev
+        run: make install-dev
       - name: Lint
         run: make lint
 
