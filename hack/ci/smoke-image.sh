@@ -16,8 +16,9 @@
 # See the License for the specific language governing permissions and
 #
 # Starts an image once per runtime under restrictive container settings, waits for
-# readiness, runs one V2 REST inference against the example model of that runtime
-# and checks that SIGTERM ends the container cleanly.
+# readiness, runs one V2 REST inference against the example model of that runtime,
+# checks that the documented metrics are exposed and that SIGTERM ends the container
+# cleanly.
 #
 # Restrictions applied: a random non-root user id, a read-only root file system,
 # all capabilities dropped and no new privileges. Only /tmp and the data directory
@@ -98,6 +99,7 @@ PY
     --tmpfs /opt/kserve_predictive_server:mode=1777 \
     -v "$models:/mnt/models:ro" \
     -p 127.0.0.1::8080 \
+    -p 127.0.0.1::8082 \
     "$IMAGE" >/dev/null
 
   local port
@@ -133,6 +135,17 @@ PY
     return 1
   fi
   echo "     inference ok"
+
+  local metrics_port metric
+  metrics_port="$(docker port "$name" 8082/tcp | head -1 | sed 's/.*://')"
+  curl -fsS -o "$WORK/${runtime}.metrics" "http://127.0.0.1:${metrics_port}/metrics"
+  for metric in rest_server_requests_total rest_server_request_duration_seconds model_infer_request_success_total; do
+    if ! grep -q "^${metric}" "$WORK/${runtime}.metrics"; then
+      echo "::error::${runtime}: the metric ${metric} is missing from the metrics endpoint"
+      return 1
+    fi
+  done
+  echo "     metrics ok"
 
   docker stop --time 30 "$name" >/dev/null
   local code
