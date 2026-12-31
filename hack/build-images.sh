@@ -60,6 +60,15 @@ if [ -z "$_buildVersion" ]; then
   exit 1
 fi
 
+_metadataArgs() {
+  local _version=$1
+  local _revision _created
+  _revision="$(git -C "$ROOT_FOLDER" rev-parse HEAD 2>/dev/null || true)"
+  _created="$(date -u -d "@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null \
+    || date -u -r "${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y-%m-%dT%H:%M:%SZ)"
+  echo "--build-arg VERSION=${_version} --build-arg REVISION=${_revision} --build-arg CREATED=${_created}"
+}
+
 _buildImage() {
   local _tag=$1
   shift
@@ -87,7 +96,9 @@ _buildImage() {
     esac
   done
 
+  # shellcheck disable=SC2046 # the metadata arguments are meant to split
   DOCKER_BUILDKIT=1 docker build \
+    $(_metadataArgs "${_buildVersion}") \
     "${_buildArgs[@]}" \
     "${_targetArgs[@]}" \
     -t "$IMAGE_NAME:$_tag" \
@@ -133,7 +144,9 @@ _buildRuntimeImage() {
 _buildCudaImage() {
   local _version=$1
   echo "---> Building KServe Predictive Server CUDA ONNX image"
+  # shellcheck disable=SC2046 # the metadata arguments are meant to split
   DOCKER_BUILDKIT=1 docker build \
+    $(_metadataArgs "${_version}") \
     -f "$ROOT_FOLDER/Dockerfile.cuda" \
     -t "$IMAGE_NAME:${_version}-onnx-cuda" \
     "$ROOT_FOLDER"
