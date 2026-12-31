@@ -35,8 +35,8 @@ fi
 IMAGE="$1"
 REPORTS="${2:-}"
 ROOT_FOLDER="$(cd "$(dirname "${0}")/../.." && pwd)"
-# Pinned by digest.
-TRIVY_IMAGE="aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
+# Pinned by digest in hack/ci/tools/Dockerfile, which Dependabot keeps current.
+TRIVY_IMAGE="$(awk '$1 == "FROM" && $NF == "trivy" {print $2}' "$ROOT_FOLDER/hack/ci/tools/Dockerfile")"
 CACHE="${TRIVY_CACHE_DIR:-${HOME}/.cache/trivy}"
 mkdir -p "$CACHE"
 
