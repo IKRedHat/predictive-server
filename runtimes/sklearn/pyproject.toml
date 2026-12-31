@@ -31,7 +31,7 @@ packages = [{include = "kserve_predictive_server_sklearn"}]
 python = ">=3.11,<3.13"
 scikit-learn = "*"
 joblib = "*"
-kserve-predictive-server = "*"
+kserve-predictive-server = ">=0.1.0,<0.2"
 
 [tool.poetry.group.dev.dependencies]
 kserve-predictive-server = {path = "../..", develop = true}

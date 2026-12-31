@@ -1794,4 +1794,4 @@ cuda = ["onnxruntime-gpu"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11,<3.13"
-content-hash = "71eaf23a55b93c361b25a36a3042c927978f7b4072fd3e93bbcdf7636391709d"
+content-hash = "41bb3c85b15e2aed6b1ad04fb731af67e1e290151edbe30b0ebae3009cb42f3c"
