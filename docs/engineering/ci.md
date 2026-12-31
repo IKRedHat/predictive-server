@@ -20,6 +20,30 @@ pull requests.
 | `packages` | The core and runtime packages build, and each runtime installs and imports in a clean environment, on x64 and arm64 |
 | `test-*` | The test suites through tox, on Python 3.11 and 3.12 |
 
+## Pull request hygiene
+
+`.github/workflows/pr-hygiene.yml` reports one more status, `PR hygiene`, that a
+ruleset can require next to `Required checks`. It checks that:
+
+- every commit is signed off by its author (DCO, `hack/ci/check-dco.sh`),
+- the title follows `type(scope): description` and is at most 75 characters,
+- the description has no HTML comment lines left over from the template,
+- the `OWNERS` files are valid.
+
+Dependabot pull requests are exempt from the DCO, title and description checks.
+
+## Chatops
+
+Comment commands work on issues and pull requests:
+
+| Command | Effect |
+|---------|--------|
+| `/lgtm`, `/approve`, `/hold` | Review state. `/lgtm` and `/approve` need an entry in `OWNERS` |
+| `/assign`, `/unassign`, `/cc`, `/uncc` | Assignees and reviewers |
+| `/area`, `/kind`, `/priority`, `/remove` | Labels from `.github/labels.yaml` |
+| `/retitle`, `/close`, `/reopen`, `/lock`, `/milestone` | Issue and pull request state |
+| `/rerun-failed`, `/rerun-all`, `/rerun-workflow <name>` | Rerun failed or cancelled workflow runs. Owners, members and collaborators only |
+
 ## Run the checks locally
 
 ```bash
