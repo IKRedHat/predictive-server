@@ -1,0 +1,50 @@
+# Copyright Seldon Technologies Ltd.
+# Copyright 2026 The KServe Authors.
+#
+# Modified from MLServer by The KServe Authors in 2026.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Deploys the image through KServe on a kind cluster and sends inference requests
+# through the cluster. It is called by tests.yml on every pull request and can also be
+# started by hand.
+name: Integration with KServe
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  kserve:
+    name: KServe on kind
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build --tag kps:ci-e2e .
+      - name: Create the cluster and install KServe
+        run: ./hack/ci/e2e/setup-cluster.sh kps:ci-e2e
+      - name: Deploy the runtimes and send inference requests
+        run: ./hack/ci/e2e/run.sh
+      - name: Collect the cluster state
+        if: ${{ failure() }}
+        run: |
+          kubectl get pods,inferenceservices -A || true
+          kubectl -n kserve logs deploy/kserve-controller-manager --all-containers --tail=200 || true

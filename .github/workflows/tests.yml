@@ -387,10 +387,15 @@ jobs:
     permissions:
       contents: read
 
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+    permissions:
+      contents: read
+
   test-results:
     name: Required checks
     if: ${{ always() }}
-    needs: [generate, lint, pre-commit, workflow-guard, dependency-review, packages, locks, images, test-kserve-predictive-server, test-runtimes, test-all-runtimes]
+    needs: [generate, lint, pre-commit, workflow-guard, dependency-review, packages, locks, images, e2e, test-kserve-predictive-server, test-runtimes, test-all-runtimes]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
