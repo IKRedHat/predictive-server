@@ -347,7 +347,7 @@ jobs:
           comment-summary-in-pr: never
 
   test-results:
-    name: Test results
+    name: Required checks
     if: ${{ always() }}
     needs: [generate, lint, pre-commit, workflow-guard, dependency-review, packages, test-kserve-predictive-server, test-runtimes, test-all-runtimes]
     runs-on: ubuntu-24.04
