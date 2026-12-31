@@ -23,9 +23,17 @@ on:
     - cron: "23 18 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   licenses:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The job opens a pull request when the license report changes.
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python 3.11

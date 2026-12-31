@@ -23,9 +23,13 @@ on:
     - cron: "23 18 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   benchmark:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       matrix:
         scenario: ["inference-rest.js", "inference-grpc.js"]
