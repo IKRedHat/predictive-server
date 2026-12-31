@@ -1,0 +1,283 @@
+{
+  "entry_points": [
+    "kps",
+    "kserve-predictive-server"
+  ],
+  "environment_prefixes": [
+    "KSERVE_PREDICTIVE_SERVER_",
+    "KSERVE_PREDICTIVE_SERVER_MODEL_"
+  ],
+  "image": {
+    "cpu": {
+      "cmd": "[\"/bin/sh\", \"-c\", \"kserve-predictive-server start $KSERVE_PREDICTIVE_SERVER_MODELS_DIR\"]",
+      "env": {
+        "KSERVE_PREDICTIVE_SERVER_MODELS_DIR": "/mnt/models",
+        "KSERVE_PREDICTIVE_SERVER_PATH": "/opt/kserve_predictive_server"
+      },
+      "labels": [
+        "description",
+        "maintainer",
+        "name",
+        "org.opencontainers.image.created",
+        "org.opencontainers.image.description",
+        "org.opencontainers.image.documentation",
+        "org.opencontainers.image.licenses",
+        "org.opencontainers.image.revision",
+        "org.opencontainers.image.source",
+        "org.opencontainers.image.title",
+        "org.opencontainers.image.url",
+        "org.opencontainers.image.vendor",
+        "org.opencontainers.image.version",
+        "summary",
+        "vendor",
+        "version"
+      ],
+      "user": "1000"
+    },
+    "cuda": {
+      "cmd": "[\"/bin/sh\", \"-c\", \"kserve-predictive-server start $KSERVE_PREDICTIVE_SERVER_MODELS_DIR\"]",
+      "env": {
+        "KSERVE_PREDICTIVE_SERVER_MODELS_DIR": "/mnt/models",
+        "KSERVE_PREDICTIVE_SERVER_MODEL_ONNX_PROVIDERS": "'[\"CUDAExecutionProvider\",\"CPUExecutionProvider\"]'",
+        "KSERVE_PREDICTIVE_SERVER_PATH": "/opt/kserve_predictive_server"
+      },
+      "labels": [
+        "description",
+        "maintainer",
+        "name",
+        "org.opencontainers.image.created",
+        "org.opencontainers.image.description",
+        "org.opencontainers.image.documentation",
+        "org.opencontainers.image.licenses",
+        "org.opencontainers.image.revision",
+        "org.opencontainers.image.source",
+        "org.opencontainers.image.title",
+        "org.opencontainers.image.url",
+        "org.opencontainers.image.vendor",
+        "org.opencontainers.image.version",
+        "summary",
+        "vendor",
+        "version"
+      ],
+      "user": "1000"
+    }
+  },
+  "model_settings": {
+    "implementation_": {
+      "default": "<required>",
+      "env": "KSERVE_PREDICTIVE_SERVER_MODEL_IMPLEMENTATION_"
+    },
+    "inputs": {
+      "default": [],
+      "env": "KSERVE_PREDICTIVE_SERVER_MODEL_INPUTS"
+    },
+    "max_batch_size": {
+      "default": 0,
+      "env": "KSERVE_PREDICTIVE_SERVER_MODEL_MAX_BATCH_SIZE"
+    },
+    "max_batch_time": {
+      "default": 0.0,
+      "env": "KSERVE_PREDICTIVE_SERVER_MODEL_MAX_BATCH_TIME"
+    },
+    "name": {
+      "default": "<required>",
+      "env": "KSERVE_PREDICTIVE_SERVER_MODEL_NAME"
+    },
+    "outputs": {
+      "default": [],
+      "env": "KSERVE_PREDICTIVE_SERVER_MODEL_OUTPUTS"
+    },
+    "parallel_workers": {
+      "default": null,
+      "env": "KSERVE_PREDICTIVE_SERVER_MODEL_PARALLEL_WORKERS"
+    },
+    "parameters": {
+      "default": null,
+      "env": "KSERVE_PREDICTIVE_SERVER_MODEL_PARAMETERS"
+    },
+    "platform": {
+      "default": "",
+      "env": "KSERVE_PREDICTIVE_SERVER_MODEL_PLATFORM"
+    },
+    "versions": {
+      "default": [],
+      "env": "KSERVE_PREDICTIVE_SERVER_MODEL_VERSIONS"
+    }
+  },
+  "ports": {
+    "grpc": 8081,
+    "http": 8080,
+    "metrics": 8082,
+    "metrics_path": "/metrics"
+  },
+  "rest_routes": [
+    "GET /openapi.json",
+    "GET /v2",
+    "GET /v2/docs",
+    "GET /v2/docs/dataplane.json",
+    "GET /v2/health/live",
+    "GET /v2/health/ready",
+    "GET /v2/models/{model_name}",
+    "GET /v2/models/{model_name}/docs",
+    "GET /v2/models/{model_name}/docs/dataplane.json",
+    "GET /v2/models/{model_name}/ready",
+    "GET /v2/models/{model_name}/versions/{model_version}",
+    "GET /v2/models/{model_name}/versions/{model_version}/docs",
+    "GET /v2/models/{model_name}/versions/{model_version}/docs/dataplane.json",
+    "GET /v2/models/{model_name}/versions/{model_version}/ready",
+    "GET /v2/runtimes",
+    "POST /v2/models/{model_name}/infer",
+    "POST /v2/models/{model_name}/infer_stream",
+    "POST /v2/models/{model_name}/versions/{model_version}/infer",
+    "POST /v2/models/{model_name}/versions/{model_version}/infer_stream",
+    "POST /v2/repository/index",
+    "POST /v2/repository/models/{model_name}/load",
+    "POST /v2/repository/models/{model_name}/unload"
+  ],
+  "settings": {
+    "access_log": {
+      "default": true,
+      "env": "KSERVE_PREDICTIVE_SERVER_ACCESS_LOG"
+    },
+    "cors_settings": {
+      "default": null,
+      "env": "KSERVE_PREDICTIVE_SERVER_CORS_SETTINGS"
+    },
+    "debug": {
+      "default": false,
+      "env": "KSERVE_PREDICTIVE_SERVER_DEBUG"
+    },
+    "empty_registry_readiness": {
+      "default": true,
+      "env": "KSERVE_PREDICTIVE_SERVER_EMPTY_REGISTRY_READINESS"
+    },
+    "environments_dir": {
+      "default": "<path under the working directory>",
+      "env": "KSERVE_PREDICTIVE_SERVER_ENVIRONMENTS_DIR"
+    },
+    "extensions": {
+      "default": [],
+      "env": "KSERVE_PREDICTIVE_SERVER_EXTENSIONS"
+    },
+    "grpc_max_message_length": {
+      "default": null,
+      "env": "KSERVE_PREDICTIVE_SERVER_GRPC_MAX_MESSAGE_LENGTH"
+    },
+    "grpc_port": {
+      "default": 8081,
+      "env": "KSERVE_PREDICTIVE_SERVER_GRPC_PORT"
+    },
+    "grpc_raw_input_buffers": {
+      "default": false,
+      "env": "KSERVE_PREDICTIVE_SERVER_GRPC_RAW_INPUT_BUFFERS"
+    },
+    "gzip_enabled": {
+      "default": true,
+      "env": "KSERVE_PREDICTIVE_SERVER_GZIP_ENABLED"
+    },
+    "host": {
+      "default": "0.0.0.0",
+      "env": "KSERVE_PREDICTIVE_SERVER_HOST"
+    },
+    "http_port": {
+      "default": 8080,
+      "env": "KSERVE_PREDICTIVE_SERVER_HTTP_PORT"
+    },
+    "load_models_at_startup": {
+      "default": true,
+      "env": "KSERVE_PREDICTIVE_SERVER_LOAD_MODELS_AT_STARTUP"
+    },
+    "log_level": {
+      "default": "INFO",
+      "env": "KSERVE_PREDICTIVE_SERVER_LOG_LEVEL"
+    },
+    "logging_settings": {
+      "default": null,
+      "env": "KSERVE_PREDICTIVE_SERVER_LOGGING_SETTINGS"
+    },
+    "metrics_dir": {
+      "default": "<path under the working directory>",
+      "env": "KSERVE_PREDICTIVE_SERVER_METRICS_DIR"
+    },
+    "metrics_endpoint": {
+      "default": "/metrics",
+      "env": "KSERVE_PREDICTIVE_SERVER_METRICS_ENDPOINT"
+    },
+    "metrics_port": {
+      "default": 8082,
+      "env": "KSERVE_PREDICTIVE_SERVER_METRICS_PORT"
+    },
+    "metrics_rest_server_prefix": {
+      "default": "rest_server",
+      "env": "KSERVE_PREDICTIVE_SERVER_METRICS_REST_SERVER_PREFIX"
+    },
+    "model_operation_timeout": {
+      "default": 60,
+      "env": "KSERVE_PREDICTIVE_SERVER_MODEL_OPERATION_TIMEOUT"
+    },
+    "model_repository_implementation": {
+      "default": null,
+      "env": "KSERVE_PREDICTIVE_SERVER_MODEL_REPOSITORY_IMPLEMENTATION"
+    },
+    "model_repository_implementation_args": {
+      "default": {},
+      "env": "KSERVE_PREDICTIVE_SERVER_MODEL_REPOSITORY_IMPLEMENTATION_ARGS"
+    },
+    "model_repository_root": {
+      "default": ".",
+      "env": "KSERVE_PREDICTIVE_SERVER_MODEL_REPOSITORY_ROOT"
+    },
+    "parallel_inference_transport": {
+      "default": "queue",
+      "env": "KSERVE_PREDICTIVE_SERVER_PARALLEL_INFERENCE_TRANSPORT"
+    },
+    "parallel_workers": {
+      "default": 1,
+      "env": "KSERVE_PREDICTIVE_SERVER_PARALLEL_WORKERS"
+    },
+    "parallel_workers_timeout": {
+      "default": 5,
+      "env": "KSERVE_PREDICTIVE_SERVER_PARALLEL_WORKERS_TIMEOUT"
+    },
+    "rest_binary_tensor": {
+      "default": false,
+      "env": "KSERVE_PREDICTIVE_SERVER_REST_BINARY_TENSOR"
+    },
+    "rest_worker_binary": {
+      "default": false,
+      "env": "KSERVE_PREDICTIVE_SERVER_REST_WORKER_BINARY"
+    },
+    "rest_worker_json": {
+      "default": false,
+      "env": "KSERVE_PREDICTIVE_SERVER_REST_WORKER_JSON"
+    },
+    "root_path": {
+      "default": "",
+      "env": "KSERVE_PREDICTIVE_SERVER_ROOT_PATH"
+    },
+    "server_name": {
+      "default": "kserve-predictive-server",
+      "env": "KSERVE_PREDICTIVE_SERVER_SERVER_NAME"
+    },
+    "server_version": {
+      "default": "0.1.0",
+      "env": "KSERVE_PREDICTIVE_SERVER_SERVER_VERSION"
+    },
+    "strict_readiness": {
+      "default": true,
+      "env": "KSERVE_PREDICTIVE_SERVER_STRICT_READINESS"
+    },
+    "tracing_server": {
+      "default": null,
+      "env": "KSERVE_PREDICTIVE_SERVER_TRACING_SERVER"
+    },
+    "use_structured_logging": {
+      "default": false,
+      "env": "KSERVE_PREDICTIVE_SERVER_USE_STRUCTURED_LOGGING"
+    },
+    "worker_start_timeout": {
+      "default": 300,
+      "env": "KSERVE_PREDICTIVE_SERVER_WORKER_START_TIMEOUT"
+    }
+  }
+}
