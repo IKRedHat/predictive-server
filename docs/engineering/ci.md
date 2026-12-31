@@ -19,6 +19,7 @@ pull requests.
 | `dependency-review` | New dependencies with high severity advisories |
 | `packages` | The core and runtime packages build, and each runtime installs and imports in a clean environment, on x64 and arm64 |
 | `images` | The CPU images (x64 and arm64) and the CUDA image build, the CPU images pass the container smoke test, and every image is scanned (report only for now) and gets SBOMs. Nothing is pushed |
+| `e2e` | The image is deployed through KServe on a kind cluster, and each runtime answers an inference request through the cluster |
 | `test-*` | The test suites through tox, on Python 3.11 and 3.12 |
 
 ## Pull request hygiene
@@ -66,3 +67,9 @@ make lint
 - Put `if: github.repository == 'kserve/predictive-server'` on any job that
   publishes, signs or requests an OIDC token. `hack/ci/check-workflow-guard.py`
   enforces this.
+
+## Releases
+
+Releases are described in [releasing.md](releasing.md). The pull request checks include
+`e2e`, which deploys the image through KServe on a kind cluster, and the `packages` job
+also checks that the version is the same in every file.
