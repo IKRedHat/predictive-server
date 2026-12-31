@@ -1,0 +1,50 @@
+# Namespaced runtime used by the integration test. The name is deliberately not
+# kserve-predictiveserver, which KServe already ships for a different server.
+apiVersion: serving.kserve.io/v1alpha1
+kind: ServingRuntime
+metadata:
+  name: kps-e2e
+spec:
+  annotations:
+    prometheus.kserve.io/port: "8082"
+    prometheus.kserve.io/path: "/metrics"
+  supportedModelFormats:
+    - name: sklearn
+      version: "1"
+      autoSelect: true
+      priority: 2
+    - name: xgboost
+      version: "2"
+      autoSelect: true
+      priority: 2
+    - name: lightgbm
+      version: "4"
+      autoSelect: true
+      priority: 2
+    - name: onnx
+      version: "1"
+      autoSelect: true
+      priority: 2
+  protocolVersions:
+    - v2
+  containers:
+    - name: kserve-container
+      image: kps:e2e
+      imagePullPolicy: Never
+      ports:
+        - containerPort: 8080
+          protocol: TCP
+      securityContext:
+        allowPrivilegeEscalation: false
+        privileged: false
+        runAsNonRoot: true
+        capabilities:
+          drop:
+            - ALL
+      resources:
+        requests:
+          cpu: 200m
+          memory: 512Mi
+        limits:
+          cpu: "1"
+          memory: 2Gi
