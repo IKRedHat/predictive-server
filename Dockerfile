@@ -204,3 +204,25 @@ USER 1000
 
 # Keep the standard production image as the default build output.
 FROM production
+
+# Image metadata. VERSION, REVISION and CREATED are passed by the build. The base image
+# sets name, vendor and maintainer to its own values, so they are replaced here.
+ARG VERSION=""
+ARG REVISION=""
+ARG CREATED=""
+LABEL org.opencontainers.image.title="KServe Predictive Server" \
+      org.opencontainers.image.description="Inference server for scikit-learn, XGBoost, LightGBM and ONNX models using the V2 inference protocol" \
+      org.opencontainers.image.source="https://github.com/kserve/predictive-server" \
+      org.opencontainers.image.url="https://github.com/kserve/predictive-server" \
+      org.opencontainers.image.documentation="https://github.com/kserve/predictive-server/tree/main/docs" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.vendor="KServe" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}" \
+      org.opencontainers.image.created="${CREATED}" \
+      name="kserve/predictive-server" \
+      summary="Inference server for scikit-learn, XGBoost, LightGBM and ONNX models using the V2 inference protocol" \
+      description="Inference server for scikit-learn, XGBoost, LightGBM and ONNX models using the V2 inference protocol" \
+      vendor="KServe" \
+      maintainer="The KServe Authors" \
+      version="${VERSION}"
