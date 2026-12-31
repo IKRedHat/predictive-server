@@ -197,13 +197,17 @@ jobs:
       - name: Verify the signature and the attestations
         env:
           REFERENCE: ${{ steps.index.outputs.image }}@${{ steps.index.outputs.digest }}
-          WORKFLOW: ${{ github.server_url }}/${{ github.repository }}/.github/workflows/publish-edge.yml
+          VERIFY_REPOSITORY: ${{ github.repository }}
+          VERIFY_WORKFLOW: publish-edge.yml
+          VERIFY_REF: ${{ github.ref }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          cosign verify "$REFERENCE" \
-            --certificate-identity-regexp "^${WORKFLOW}@refs/(heads/main|heads/.*)$" \
-            --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
-          gh attestation verify "oci://${REFERENCE}" --repo "$GITHUB_REPOSITORY"
+          # The per-architecture manifests are never signed, so the verifier must refuse one.
+          for file in digests/*; do
+            unsigned="${REFERENCE%@*}@$(head -1 "$file")"
+            break
+          done
+          ./hack/release/test-verifier.sh "$REFERENCE" "$unsigned"
       - name: Move the edge tag to the verified digest
         env:
           SUFFIX: ${{ matrix.suffix }}
