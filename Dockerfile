@@ -15,12 +15,16 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-ARG BASE_IMAGE="registry.access.redhat.com/ubi9/ubi-minimal"
+# The default base is the stage below, which pins the image by digest. Pass another image
+# reference to build on a different base.
+ARG BASE_IMAGE="ubi-minimal"
 ARG RUNTIMES="lightgbm onnx sklearn xgboost"
 # Space-separated list of runtime import paths
 ARG TRUSTED_RUNTIMES="kserve_predictive_server_lightgbm.LightGBMModel kserve_predictive_server_onnx.OnnxModel kserve_predictive_server_sklearn.SKLearnModel kserve_predictive_server_xgboost.XGBoostModel"
 ARG PYTHON_VERSION=3.12
 ARG POETRY_VERSION="2.5.1"
+
+FROM registry.access.redhat.com/ubi9/ubi-minimal:9.9@sha256:66d1fdeeb28ccb47a769750494fddba2b23ddbca7dc3958f67ede3ff1d501b3d AS ubi-minimal
 
 FROM ${BASE_IMAGE} AS core-wheel-builder
 
