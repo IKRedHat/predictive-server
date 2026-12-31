@@ -27,6 +27,7 @@
 # Usage: ./hack/ci/smoke-image.sh <image> [runtime ...]
 #   image    A tag, or a reference by digest (repo@sha256:...).
 #   runtime  sklearn, xgboost, lightgbm or onnx. Defaults to all four.
+#   DOCKER_RUN_ARGS  Extra arguments for docker run, for example "--gpus all".
 
 set -o nounset
 set -o errexit
@@ -50,6 +51,7 @@ WORK="$(mktemp -d)"
 NAME_PREFIX="kps-smoke-$$"
 READY_TIMEOUT="${READY_TIMEOUT:-180}"
 FAILED=0
+read -r -a EXTRA_RUN_ARGS <<<"${DOCKER_RUN_ARGS:-}"
 
 cleanup() {
   docker ps -aq --filter "name=${NAME_PREFIX}" | xargs -r docker rm -f >/dev/null 2>&1 || true
@@ -100,6 +102,7 @@ PY
     -v "$models:/mnt/models:ro" \
     -p 127.0.0.1::8080 \
     -p 127.0.0.1::8082 \
+    ${EXTRA_RUN_ARGS[@]+"${EXTRA_RUN_ARGS[@]}"} \
     "$IMAGE" >/dev/null
 
   local port

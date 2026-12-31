@@ -1,0 +1,60 @@
+# Copyright Seldon Technologies Ltd.
+# Copyright 2026 The KServe Authors.
+#
+# Modified from MLServer by The KServe Authors in 2026.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Runs the CUDA image on a machine with a GPU. Hosted runners have no GPU, so this uses
+# a self-hosted runner with the label "gpu" and does nothing until the repository
+# variable GPU_RUNNER is 'true'. Without a runner the workflow succeeds by skipping, so
+# it never blocks anything. The build and import check of the CUDA image on hosted
+# runners is part of every pull request (images.yml).
+name: GPU
+
+on:
+  schedule:
+    - cron: "52 3 * * 0"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  cuda:
+    name: CUDA image on a GPU
+    if: ${{ github.repository == 'kserve/predictive-server' && vars.GPU_RUNNER == 'true' }}
+    runs-on: [self-hosted, gpu]
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: The GPU has to be visible
+        run: nvidia-smi
+      - name: Build the CUDA image
+        run: docker build --file Dockerfile.cuda --tag kps:gpu .
+      - name: ONNX Runtime has to offer the CUDA execution provider
+        run: |
+          docker run --rm --gpus all kps:gpu python3 - <<'PY'
+          import onnxruntime
+
+          providers = onnxruntime.get_available_providers()
+          print(providers)
+          assert "CUDAExecutionProvider" in providers, providers
+          PY
+      - name: Serve the ONNX example model on the GPU
+        env:
+          DOCKER_RUN_ARGS: --gpus all
+        run: ./hack/ci/smoke-image.sh kps:gpu onnx
