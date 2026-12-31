@@ -295,7 +295,15 @@ jobs:
           SUFFIX: ${{ matrix.suffix }}
           IMAGE: ${{ steps.index.outputs.image }}
           DIGEST: ${{ steps.index.outputs.digest }}
-        run: docker buildx imagetools create --tag "${IMAGE}:${VERSION}${SUFFIX}" "${IMAGE}@${DIGEST}"
+        run: |
+          # A version tag is never moved. An existing tag may only be set again to the same digest.
+          if existing="$(docker buildx imagetools inspect "${IMAGE}:${VERSION}${SUFFIX}" --format '{{json .Manifest.Digest}}' 2>/dev/null | tr -d '"')" && [ -n "$existing" ]; then
+            if [ "$existing" != "$DIGEST" ]; then
+              echo "::error::${IMAGE}:${VERSION}${SUFFIX} already points at ${existing}. A version tag is never moved."
+              exit 1
+            fi
+          fi
+          docker buildx imagetools create --tag "${IMAGE}:${VERSION}${SUFFIX}" "${IMAGE}@${DIGEST}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom-${{ matrix.variant }}
