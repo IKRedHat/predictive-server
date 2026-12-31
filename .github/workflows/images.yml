@@ -75,6 +75,12 @@ jobs:
       - name: Smoke test every runtime
         if: ${{ matrix.smoke }}
         run: ./hack/ci/smoke-image.sh "kps:ci-${{ matrix.name }}"
+      - name: Compatibility with the names of deployments written for MLServer
+        if: ${{ matrix.smoke && matrix.name == 'cpu-amd64' }}
+        # Report only until the compatibility shim exists. The release workflow enforces it.
+        env:
+          COMPAT_MODE: report
+        run: ./hack/ci/compat-image.sh "kps:ci-${{ matrix.name }}"
       - name: Check that the CUDA image imports its runtime
         if: ${{ !matrix.smoke }}
         run: |
