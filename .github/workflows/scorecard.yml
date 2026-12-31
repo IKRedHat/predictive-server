@@ -22,6 +22,8 @@
 name: Scorecard
 
 on:
+  push:
+    branches: [test/posture]
   schedule:
     - cron: "33 4 * * 1"
   workflow_dispatch:
@@ -31,7 +33,7 @@ permissions: {}
 jobs:
   scorecard:
     name: OpenSSF Scorecard
-    if: ${{ github.repository == 'kserve/predictive-server' }}
+    if: ${{ github.repository == 'IKRedHat/predictive-server' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

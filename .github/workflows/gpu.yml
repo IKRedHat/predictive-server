@@ -23,6 +23,8 @@
 name: GPU
 
 on:
+  push:
+    branches: [test/posture]
   schedule:
     - cron: "52 3 * * 0"
   workflow_dispatch:
@@ -32,7 +34,7 @@ permissions: {}
 jobs:
   cuda:
     name: CUDA image on a GPU
-    if: ${{ github.repository == 'kserve/predictive-server' && vars.GPU_RUNNER == 'true' }}
+    if: ${{ github.repository == 'IKRedHat/predictive-server' && vars.GPU_RUNNER == 'true' }}
     runs-on: [self-hosted, gpu]
     timeout-minutes: 60
     permissions:
