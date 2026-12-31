@@ -1,0 +1,71 @@
+# Copyright Seldon Technologies Ltd.
+# Copyright 2026 The KServe Authors.
+#
+# Modified from MLServer by The KServe Authors in 2026.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# Measures the inference latency and throughput of the image built from this commit and
+# compares them with hack/ci/perf/baseline.json. It runs every night, on request, and on
+# pull requests that carry the label "perf". It is not a required check, because shared
+# runners vary. The allowed ratio to the baseline is wide on purpose, see compare.py.
+#
+# To set a new baseline, run it by hand with update_baseline checked, take the measured
+# values from the job summary and commit them to hack/ci/perf/baseline.json.
+name: Performance
+
+on:
+  schedule:
+    - cron: "41 2 * * *"
+  pull_request:
+    types: [labeled, synchronize]
+  workflow_dispatch:
+    inputs:
+      update_baseline:
+        description: "Only report the measured values, so that they can be committed as the baseline"
+        required: false
+        default: false
+        type: boolean
+
+permissions: {}
+
+jobs:
+  rest:
+    name: REST inference
+    if: ${{ github.repository == 'kserve/predictive-server' && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'perf')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build --tag kps:perf .
+      - name: Measure
+        env:
+          PERF_UPDATE: ${{ inputs.update_baseline && '1' || '0' }}
+        run: |
+          {
+            echo '### REST inference, 8 users, 30 seconds'
+            echo '```'
+            ./hack/ci/perf-image.sh kps:perf reports/perf 2>&1 | grep -E "^(Measured|Baseline|Wrote|::error)"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: perf-rest
+          path: reports/perf
+          if-no-files-found: ignore
