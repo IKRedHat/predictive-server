@@ -14,7 +14,7 @@
 #
 [tool.poetry]
 name = "kserve-predictive-server-onnx"
-version = "0.1.1rc1"
+version = "0.1.1rc2"
 description = "ONNX runtime for KServe Predictive Server"
 authors = [
     "Syed Nomaan Ali (Snomaan6846) <nomaan.syed.ali@gmail.com>",
