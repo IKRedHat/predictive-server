@@ -140,7 +140,7 @@ Note that, the method signature of our `predict` method now specifies:
 The `headers` field within the `parameters` section of the request / response
 is managed by KServe Predictive Server.
 Therefore, incoming payloads where this field has been explicitly modified will
-be overriden.
+be overridden.
 ```
 
 There are occasions where custom logic must be made conditional to extra
@@ -161,7 +161,7 @@ class CustomHeadersRuntime(MLModel):
   ...
 
   async def predict(self, payload: InferenceRequest) -> InferenceResponse:
-    if payload.parameters and payload.parametes.headers:
+    if payload.parameters and payload.parameters.headers:
       # These are all the incoming HTTP headers / gRPC metadata
       print(payload.parameters.headers)
     ...
@@ -379,7 +379,7 @@ Note that, in the folder layout above, we are assuming that:
   }
   ```
 
-If you want to use an already exisiting python environment, you can use the parameter `environment_path` of your `model-settings.json`:
+If you want to use an already existing python environment, you can use the parameter `environment_path` of your `model-settings.json`:
 
 ```
 ---
@@ -523,7 +523,7 @@ inference runtime to be used, or to even include **embedded models** that will
 always be present within your custom image.
 
 ```{note}
-Default setting values can still be overriden by external environment variables
+Default setting values can still be overridden by external environment variables
 or model-specific `model-settings.json`.
 ```
 

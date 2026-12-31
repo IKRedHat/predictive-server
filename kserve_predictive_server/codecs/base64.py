@@ -59,7 +59,7 @@ def _decode_base64(elem: ListElement) -> bytes:
 @register_input_codec
 class Base64Codec(InputCodec):
     """
-    Codec that convers to / from a base64 input.
+    Codec that converts to / from a base64 input.
     """
 
     ContentType = "base64"

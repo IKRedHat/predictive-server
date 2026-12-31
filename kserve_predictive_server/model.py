@@ -106,7 +106,7 @@ class MLModel:
         A return value of ``True`` means runtime loading succeeded. Public
         readiness of a parallel model also requires an eligible worker.
 
-        **This method can be overriden to implement your custom load
+        **This method can be overridden to implement your custom load
         logic.**
         """
         return True
@@ -116,7 +116,7 @@ class MLModel:
         Method responsible for running inference on the model.
 
 
-        **This method can be overriden to implement your custom inference
+        **This method can be overridden to implement your custom inference
         logic.**
         """
         raise NotImplementedError("predict() method not implemented")
@@ -129,7 +129,7 @@ class MLModel:
         returning a stream of responses to the client.
 
 
-        **This method can be overriden to implement your custom inference
+        **This method can be overridden to implement your custom inference
         logic.**
         """
         yield await self.predict((await payloads.__anext__()))
@@ -150,7 +150,7 @@ class MLModel:
         enabled).
         A return value of ``True`` will mean the model is now unloaded.
 
-        **This method can be overriden to implement your custom unload
+        **This method can be overridden to implement your custom unload
         logic.**
         """
         return True
@@ -214,7 +214,7 @@ class MLModel:
         """
         Helper to decode a **request input** into its corresponding high-level
         Python object.
-        This method will find the most appropiate :doc:`input codec
+        This method will find the most appropriate :doc:`input codec
         </user-guide/content-type>` based on the model's metadata and the
         input's content type.
         Otherwise, it will fall back to the codec specified in the
@@ -238,7 +238,7 @@ class MLModel:
         """
         Helper to decode an **inference request** into its corresponding
         high-level Python object.
-        This method will find the most appropiate :doc:`request codec
+        This method will find the most appropriate :doc:`request codec
         </user-guide/content-type>` based on the model's metadata and the
         requests's content type.
         Otherwise, it will fall back to the codec specified in the
@@ -262,7 +262,7 @@ class MLModel:
         """
         Helper to encode a high-level Python object into its corresponding
         **inference response**.
-        This method will find the most appropiate :doc:`request codec
+        This method will find the most appropriate :doc:`request codec
         </user-guide/content-type>` based on the payload's type.
         Otherwise, it will fall back to the codec specified in the
         ``default_codec`` kwarg.
@@ -287,7 +287,7 @@ class MLModel:
         """
         Helper to encode a high-level Python object into its corresponding
         **response output**.
-        This method will find the most appropiate :doc:`input codec
+        This method will find the most appropriate :doc:`input codec
         </user-guide/content-type>` based on the model's metadata, request
         output's content type or payload's type.
         Otherwise, it will fall back to the codec specified in the

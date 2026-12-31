@@ -15,7 +15,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
-# seperate file to side step circular dependency on the decode_str function
+# separate file to side step circular dependency on the decode_str function
 
 import json
 import numpy as np

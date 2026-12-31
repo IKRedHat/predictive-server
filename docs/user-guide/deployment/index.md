@@ -31,7 +31,7 @@ In general, it should be possible to deploy models using KServe Predictive Serve
 serving engine compatible with the V2 protocol**.
 Alternatively, it's also possible to manage KServe Predictive Server deployments manually as
 regular processes (i.e. in a non-Kubernetes-native way).
-However, this may be more involved and highly dependant on the deployment
+However, this may be more involved and highly dependent on the deployment
 infrastructure.
 ```
 

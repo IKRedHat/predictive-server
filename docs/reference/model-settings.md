@@ -37,7 +37,7 @@ file which **sits next to the model artifacts**.
 However, it's also possible to provide this through environment variables
 prefixed with `KSERVE_PREDICTIVE_SERVER_MODEL_` (e.g. `KSERVE_PREDICTIVE_SERVER_MODEL_IMPLEMENTATION`). Note
 that, in the latter case, this environment variables will be shared across all
-loaded models (unless they get overriden by a `model-settings.json` file).
+loaded models (unless they get overridden by a `model-settings.json` file).
 Additionally, if no `model-settings.json` file is found, KServe Predictive Server will also try
 to load a _"default"_ model from these environment variables.
 

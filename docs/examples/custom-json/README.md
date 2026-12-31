@@ -170,7 +170,7 @@ response = requests.post(endpoint, json=inference_request)
 
 print(f"full response:\n")
 print(response)
-# retrive text output as dictionary
+# retrieve text output as dictionary
 inference_response = InferenceResponse.parse_raw(response.text)
 raw_json = StringRequestCodec.decode_response(inference_response)
 output = json.loads(raw_json[0])
@@ -228,7 +228,7 @@ response = grpc_stub.ModelInfer(inference_request_g)
 
 print(f"full response:\n")
 print(response)
-# retrive text output as dictionary
+# retrieve text output as dictionary
 inference_response = converters.ModelInferResponseConverter.to_types(response)
 raw_json = StringRequestCodec.decode_response(inference_response)
 output = json.loads(raw_json[0])
