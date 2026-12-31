@@ -47,7 +47,7 @@ env:
 jobs:
   verify:
     name: verify the tag
-    if: ${{ github.repository == 'kserve/predictive-server' }}
+    if: ${{ github.repository == 'IKRedHat/predictive-server' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -77,8 +77,8 @@ jobs:
           fi
       - name: The commit has to be on main
         run: |
-          git fetch --no-tags origin main
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          git fetch --no-tags origin test/release
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/test/release
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
         with:
           python-version: "3.12"
@@ -109,7 +109,7 @@ jobs:
   build:
     name: build (${{ matrix.variant }}, ${{ matrix.arch }})
     needs: verify
-    if: ${{ github.repository == 'kserve/predictive-server' && vars.PUBLISH_RELEASE == 'true' }}
+    if: ${{ github.repository == 'IKRedHat/predictive-server' && vars.PUBLISH_RELEASE == 'true' }}
     strategy:
       fail-fast: true
       matrix:
@@ -178,7 +178,7 @@ jobs:
   publish:
     name: publish (${{ matrix.variant }})
     needs: [verify, build]
-    if: ${{ github.repository == 'kserve/predictive-server' && vars.PUBLISH_RELEASE == 'true' }}
+    if: ${{ github.repository == 'IKRedHat/predictive-server' && vars.PUBLISH_RELEASE == 'true' }}
     strategy:
       fail-fast: true
       matrix:
@@ -313,7 +313,7 @@ jobs:
   draft-release:
     name: draft the GitHub release
     needs: [verify, publish]
-    if: ${{ github.repository == 'kserve/predictive-server' && vars.PUBLISH_RELEASE == 'true' }}
+    if: ${{ github.repository == 'IKRedHat/predictive-server' && vars.PUBLISH_RELEASE == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: release
@@ -351,7 +351,7 @@ jobs:
   pypi:
     name: publish to PyPI
     needs: [verify, draft-release]
-    if: ${{ github.repository == 'kserve/predictive-server' && vars.PUBLISH_RELEASE == 'true' && vars.PUBLISH_PYPI == 'true' }}
+    if: ${{ github.repository == 'IKRedHat/predictive-server' && vars.PUBLISH_RELEASE == 'true' && vars.PUBLISH_PYPI == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: pypi
@@ -370,7 +370,7 @@ jobs:
   post-publish:
     name: check the published images (${{ matrix.runner }})
     needs: [verify, publish, draft-release]
-    if: ${{ github.repository == 'kserve/predictive-server' && vars.PUBLISH_RELEASE == 'true' }}
+    if: ${{ github.repository == 'IKRedHat/predictive-server' && vars.PUBLISH_RELEASE == 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -415,7 +415,7 @@ jobs:
   post-pypi:
     name: check the packages on PyPI
     needs: [verify, pypi]
-    if: ${{ github.repository == 'kserve/predictive-server' && vars.PUBLISH_RELEASE == 'true' && vars.PUBLISH_PYPI == 'true' }}
+    if: ${{ github.repository == 'IKRedHat/predictive-server' && vars.PUBLISH_RELEASE == 'true' && vars.PUBLISH_PYPI == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions: {}

@@ -17,7 +17,7 @@
 #
 [tool.poetry]
 name = "kserve-predictive-server-sklearn"
-version = "0.1.0"
+version = "0.1.1rc1"
 description = "Scikit-Learn runtime for KServe Predictive Server"
 authors = [
     "Seldon Technologies Ltd. <hello@seldon.io>",
